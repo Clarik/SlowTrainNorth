@@ -63,7 +63,7 @@
   function render() {
     var t = E.score(st), before = E.score(st).total;
     $('seasonTag').textContent = STN.seasons[st.season].name + ' trip';
-    count($('coins'), 'coins', st.coins); count($('score'), 'score', t.total);
+    count($('coins'), 'coins', st.coins); count($('score'), 'score', t.total); $('scoreWord').textContent = t.total === 1 ? 'point' : 'points'; $('coinWord').textContent = st.coins === 1 ? 'coin' : 'coins';
     renderWeek(t); renderBoard(); renderActions(); renderSide(t); say(before);
     $('game').classList.toggle('picking', !!sel && sel.type !== 'move');
     $('game').classList.toggle('moving-any', !!sel && sel.type === 'move');
@@ -95,7 +95,7 @@
       day.slots.forEach(function (c, s) { renderSlot(node.children[s + 1], c, d, s, t, pick); });
       var pips = '', n = Math.max(D.limit, D.used), i;
       for (i = 0; i < Math.min(n, 12); i++) pips += '<i class="' + (i >= D.limit ? 'over' : i < D.used ? 'on' : '') + '"></i>';
-      node.children[4].innerHTML = '<span title="Energy used of ' + D.limit + '" style="display:inline-flex;align-items:center">' + icon('bolt') + '</span><span class="pips">' + pips + '</span>' + (D.over ? '<span class="bad">' + signed(D.penalty) + '</span>' : D.bonus ? '<span title="Day bonus">' + signed(D.bonus) + '</span>' : '') + '<b title="Points this day">' + D.pts + '</b>';
+      node.children[4].innerHTML = '<span title="Energy used of ' + D.limit + '" style="display:inline-flex;align-items:center">' + icon('bolt') + '</span><span class="pips">' + pips + '</span>' + (D.over ? '<span class="bad">' + signed(D.penalty) + '</span>' : D.bonus ? '<span title="Day bonus">' + signed(D.bonus) + '</span>' : '') + '<b title="Points this day">' + (D.pts < 0 ? signed(D.pts) : D.pts) + '</b>';
       node.children[4].setAttribute('aria-label', STN.week[d] + ': energy ' + D.used + ' of ' + D.limit + ', ' + D.pts + ' points');
     });
   }
@@ -121,9 +121,9 @@
     }
     box.className = 'slot full' + (moving && sel.d === d && sel.s === s ? ' moving' : '');
     var S = c.rest ? null : t.stops.filter(function (x) { return x.day === d && x.slot === s; })[0], hop = box.querySelector('.hop');
-    hop.hidden = !S || !S.railCost; if (S && S.railCost) { hop.innerHTML = icon('train') + ' ' + S.railCost; hop.title = 'Train ride: ' + plural(S.railCost, 'energy').replace('energys', 'energy'); }
+    hop.hidden = !S || !S.railCost; if (S && S.railCost) { hop.innerHTML = icon('train') + ' ' + S.railCost; hop.title = 'Train ride: ' + S.railCost + ' energy'; }
     if (S) {
-      box.querySelector('.worth').textContent = S.pts;
+      box.querySelector('.worth').textContent = S.pts < 0 ? signed(S.pts) : S.pts;
       box.querySelector('.marks').innerHTML = '<span class="' + (S.onTime ? 'ok' : 'no') + '">' + icon(S.onTime ? 'check' : STN.timeIcon[STN.stops[c.id].times[0]]) + '</span>' + (S.weatherPts ? '<span class="' + (S.weatherPts > 0 ? 'ok' : 'no') + '">' + icon(S.weather) + '</span>' : '');
       box.firstChild.setAttribute('aria-label', where + ': ' + STN.stops[c.id].name + ', ' + S.pts + ' points');
     } else box.firstChild.setAttribute('aria-label', where + ': Konbini break');
@@ -178,7 +178,7 @@
   function drawMap(svg, t, live) {
     svg.setAttribute('viewBox', '0 0 ' + STN.map.w + ' ' + STN.map.h);
     if (!svg.firstChild) {
-      var lab = [[44, 282, 'end'], [92, 262, ''], [140, 196, 'end'], [150, 176, 'end'], [206, 222, ''], [208, 150, ''], [150, 40, 'end']];
+      var lab = [[50, 288, ''], [92, 262, ''], [106, 202, 'end'], [112, 181, 'end'], [206, 222, ''], [208, 150, ''], [150, 40, 'end']];
       svg.innerHTML = '<path class="land" d="' + STN.map.path + '"/>' + STN.regions.map(function (r, i) { return '<text class="rlab" data-r="' + i + '" x="' + lab[i][0] + '" y="' + lab[i][1] + '" text-anchor="' + (lab[i][2] || 'start') + '">' + (r.short || r.name) + '</text>'; }).join('') + '<path class="route"/><g class="pins"></g>';
     }
     var pts = t.stops.map(function (s) { var x = STN.stops[s.id]; return STN.map.project(x.lon, x.lat); });
@@ -204,15 +204,20 @@
   }
 
   /* Tooltips */
-  function placeTip(target, html) {
-    var t = $('tip'); t.innerHTML = html; t.hidden = false;
-    var r = target.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight, x = r.right + 10, y = r.top;
-    if (x + w > innerWidth - 8) x = r.left - w - 10; if (x < 8) { x = Math.max(8, Math.min(innerWidth - w - 8, r.left)); y = r.top - h - 10; if (y < 8) y = r.bottom + 10; }
-    t.style.left = x + 'px'; t.style.top = Math.max(8, Math.min(innerHeight - h - 8, y)) + 'px';
+  var tipTimer, hover = !window.matchMedia || matchMedia('(hover: hover)').matches;
+  function placeTip(target, html, above) { // waits a moment so it never flashes up while you are choosing
+    clearTimeout(tipTimer); if (!hover) return;
+    tipTimer = setTimeout(function () {
+      if (!target.isConnected || drag || busy) return;
+      var t = $('tip'); t.innerHTML = html; t.hidden = false;
+      var r = target.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight, x = above ? r.left : r.right + 10, y = above ? r.top - h - 10 : r.top;
+      if (!above && x + w > innerWidth - 8) x = r.left - w - 10;
+      t.style.left = Math.max(8, Math.min(innerWidth - w - 8, x)) + 'px'; t.style.top = Math.max(8, Math.min(innerHeight - h - 8, y)) + 'px';
+    }, 420);
   }
-  function hideTip() { $('tip').hidden = true; }
+  function hideTip() { clearTimeout(tipTimer); $('tip').hidden = true; }
   function offerTip(n, x) {
-    placeTip(n, '<h3>' + x.name + '</h3><div class="w">' + x.town + ', ' + STN.regions[x.region].name + '</div><p>' + x.line + '</p><table><tr><td>Kind</td><td>' + STN.kinds[x.kind].name + '</td></tr><tr><td>Best time</td><td>' + x.times.map(function (i) { return STN.times[i]; }).join(' or ') + '</td></tr><tr><td>Energy</td><td>' + (x.energy < 0 ? 'restores ' + -x.energy : 'costs ' + x.energy) + '</td></tr><tr><td>Weather</td><td>' + (x.outdoor ? 'outdoors' : 'indoors') + '</td></tr></table>');
+    placeTip(n, '<h3>' + x.name + '</h3><div class="w">' + x.town + ', ' + STN.regions[x.region].name + '</div><p>' + x.line + '</p><table><tr><td>Kind</td><td>' + STN.kinds[x.kind].name + '</td></tr><tr><td>Best time</td><td>' + x.times.map(function (i) { return STN.times[i]; }).join(' or ') + '</td></tr><tr><td>Energy</td><td>' + (x.energy < 0 ? 'restores ' + -x.energy : 'costs ' + x.energy) + '</td></tr><tr><td>Weather</td><td>' + (x.outdoor ? 'outdoors' : 'indoors') + '</td></tr></table>', true);
   }
   function stopTip(n, d, s) {
     var S = E.score(st).stops.filter(function (q) { return q.day === d && q.slot === s; })[0]; if (!S) return; var x = STN.stops[S.id], w = STN.weather[S.weather].name;
@@ -221,7 +226,7 @@
 
   /* Choosing and placing */
   function clickOffer(id) {
-    if (busy || st.phase !== 'plan') return; var i = st.board.findIndex(function (b) { return b.id === id; });
+    if (busy || st.phase !== 'plan') return; hideTip(); var i = st.board.findIndex(function (b) { return b.id === id; });
     if (!E.canTake(st, i)) { A.play('no'); say(null, 'You need ' + plural(E.cost(st, i), 'coin') + ' for that stop.'); return; }
     sel = sel && sel.type === 'board' && sel.i === i ? null : { type: 'board', i: i }; A.play('pick'); render();
   }
@@ -352,7 +357,7 @@
     $('pcHelp').onclick = function () { rules(choosePostcards); };
   }
   function pickFortune() {
-    if (st.phase !== 'fortune') return;
+    if (!st || st.phase !== 'fortune' || $('game').hidden || $('dlg').open) return;
     var d = open('<div class="dbody"><h2>Good fortune</h2><p>You drew a paper fortune at a shrine. Keep 1 more postcard.</p><div class="choose">' + st.offer.map(pcButton).join('') + '</div></div>');
     [].forEach.call(d.querySelectorAll('.postcard'), function (b) { b.onclick = function () { E.fortune(st, b.dataset.id); save(); d.close(); A.play('stamp'); render(); }; });
   }

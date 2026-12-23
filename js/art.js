@@ -100,7 +100,7 @@
     waterfall: function (p) {
       return sky(p, { noSun: 1 }) + P('M0 170V34q40-14 84 2l12 134ZM240 170V26q-44-8-92 10l-10 134Z', p.near) + P('M0 170V64q30-6 62 8l20 98ZM240 170V60q-38 0-64 16l-24 94Z', p.dark) +
         P('M88 40q32-8 60-2l-4 90H94Z', '#EAF7F6') + rep(7, function (i) { return S('M' + (95 + i * 8) + ' ' + n(rr(42, 58)) + 'v' + n(rr(40, 66)), p.water, 1.8, 'opacity=".75"'); }) +
-        sea(124, p, 8) + O(120, 126, 42, 7, '#fff', 'opacity=".85"') + G(P('M-15 0h30l-5 7h-20Z', p.red) + person(-3, 1, 0.8, '#F4E8D0'), 'translate(172 142)') + pines(60, 0.9, p.dark, 5);
+        sea(124, p, 8) + O(120, 126, 42, 7, '#fff', 'opacity=".85"') + G(P('M-15 0h30l-5 7h-20Z', p.red) + person(-3, 1, 0.8, '#F4E8D0'), 'translate(172 142)') + pine(22, 58, 1, p.dark) + pine(52, 52, 0.8, p.dark) + pine(190, 46, 0.9, p.dark) + pine(218, 52, 1.1, p.dark);
     },
     lake: function (p) {
       return sky(p, { sx: 178 }) + ridge(94, 40, p.far) + pines(98, 1.15, p.near, 12) + R(0, 96, W, 64, 'url(#w)') + G(pines(98, 1.15, p.near, 12), 'translate(0 194) scale(1 -1)', 'opacity=".28"') +
