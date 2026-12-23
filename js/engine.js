@@ -187,7 +187,9 @@
   ];
   function rank(n) { var r = STN.ranks[0]; STN.ranks.forEach(function (x) { if (n >= x[0]) r = x; }); return r[1]; }
 
-  STN.engine = { newGame: newGame, choosePostcards: choosePostcards, cost: cost, canTake: canTake, isEmpty: isEmpty, take: take,
+  function nextRank(n) { return STN.ranks.filter(function (x) { return x[0] > n; })[0] || null; }
+
+  STN.engine = { newGame: newGame, nextRank: nextRank, choosePostcards: choosePostcards, cost: cost, canTake: canTake, isEmpty: isEmpty, take: take,
     konbini: konbini, clearSkies: clearSkies, fortune: fortune, canRebook: canRebook, rebook: rebook, planned: planned,
     score: score, preview: preview, clone: clone, rank: rank, dayLimit: dayLimit, STAMPS: STAMPS,
     DAYS: DAYS, SLOTS: SLOTS, BOARD: BOARD, REBOOK: REBOOK };
