@@ -125,6 +125,18 @@
   test('the parts always add up to the total', function () {
     for (var i = 0; i < 6; i++) { var t = E.score(bot('winter', 50 + i, 1)), n = 0; for (var k in t.parts) n += t.parts[k]; eq(n, t.total); }
   });
+  test('every scoring step adds up to its points', function () {
+    Object.keys(STN.seasons).forEach(function (s) {
+      for (var i = 0; i < 12; i++) {
+        var st = bot(s, 700 + i, 1.2); if (i % 3 === 0) { st.days[i % 7].slots[1] = { rest: true }; st.days[6].slots[2] = { rest: true }; } var t = E.score(st), all = 0;
+        STN.tally.steps(st, t).forEach(function (p) {
+          var n = 0; p.lines.forEach(function (l) { n += l.pts; var v = l.cells.filter(function (c) { return c.v !== null; }); if (v.length) eq(v.reduce(function (a, c) { return a + c.v; }, 0), l.pts, p.key + ' ' + l.name); });
+          eq(n, t.parts[p.key], s + ' ' + p.key); eq(p.pts, n, p.key); all += n;
+        });
+        eq(all, t.total, 'all steps');
+      }
+    });
+  });
   test('every season can be played to the end', function () {
     Object.keys(STN.seasons).forEach(function (s) { for (var i = 0; i < 5; i++) { var st = bot(s, 200 + i, 1); eq(st.phase, 'ready', s); eq(E.score(st).stops.length, 21); } });
   });

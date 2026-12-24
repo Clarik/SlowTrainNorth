@@ -90,24 +90,29 @@
         }
         if (skip) add(day.bonus + day.penalty); else await dayCard(day, true);
       }
-      A.rail(false); await wait(400); scene.leave(); live.stop(); A.play('horn'); await STN.motion.wipe(function () { scene.stop(); results(); }, true);
+      A.rail(false); await wait(400); scene.leave(); live.stop(); A.play('horn'); await STN.motion.wipe(function () { scene.stop(); record(); STN.tally.show(root, st, t, results); }, true);
     })();
 
-    function results() {
+    var kept = null; // what this trip added to the records, saved once
+    function record() {
       STN.motion.hold(-1);
-      var best = STN.store.get('best', {}), old = best[st.season] || 0, record = t.total > old, trips = STN.store.get('trips', { n: 0, sum: 0, top: 0 }), fresh = STN.album.add(t.stops.map(function (s) { return s.id; })), today = '';
+      var best = STN.store.get('best', {}), old = best[st.season] || 0, top1 = t.total > old, trips = STN.store.get('trips', { n: 0, sum: 0, top: 0 }), fresh = STN.album.add(t.stops.map(function (s) { return s.id; })), today = '';
       trips.n++; trips.sum += t.total; trips.top = Math.max(trips.top, t.total); STN.store.set('trips', trips);
       if (st.daily) { var had = STN.store.get('daily', null), top = had && had.key === st.daily ? had.score : 0; if (t.total > top) STN.store.set('daily', { key: st.daily, score: t.total }); today = 'Today’s trip, '; }
-      if (record) { best[st.season] = t.total; STN.store.set('best', best); } STN.store.set('save', null); A.play('finish');
+      if (top1) { best[st.season] = t.total; STN.store.set('best', best); } STN.store.set('save', null);
+      kept = { old: old, record: top1, fresh: fresh, today: today, seen: false };
+    }
+    function results() {
+      var old = kept.old, record = kept.record, fresh = kept.fresh, today = kept.today, first = !kept.seen; kept.seen = true; if (first) A.play('finish');
       var next = STN.engine.nextRank(t.total), rows = Object.keys(LABEL).map(function (k) { return '<tr><td>' + LABEL[k] + '</td><td>' + D.plain(t.parts[k]) + '</td></tr>'; }).join('');
       var photos = t.days.map(function (d) { var slots = st.days[d.index].slots.map(function (c) { return c.rest ? '<div class="r" title="Konbini break">' + icon('cup') + '</div>' : '<img alt="' + STN.stops[c.id].name + '" title="' + STN.stops[c.id].name + '" src="' + STN.art.url(c.id) + '">'; }).join(''); return '<figure>' + slots + '<figcaption>' + STN.week[d.index] + ', ' + D.plural(d.pts, 'point') + '</figcaption></figure>'; }).join('');
       root.innerHTML = '<div class="result"><div class="rscroll"><article class="cert"><header><div><p>' + (today ? today + STN.seasons[st.season].name.toLowerCase() : STN.seasons[st.season].name + ' trip') + '</p><h2>' + STN.engine.rank(t.total) + '</h2><p>' + (record ? (old ? 'A new best for this season. The old one was ' + old + '.' : 'Your first finished trip in this season.') : 'Your best in this season is ' + old + '.') + (next ? ' ' + D.plural(next[0] - t.total, 'more point') + ' for ' + next[1] + '.' : '') + '</p></div><div class="sum"><b>0</b>points</div></header>' +
         '<section><h3>Score</h3><table class="rt">' + rows + '</table></section><section><h3>Postcards</h3>' + t.postcards.map(STN.postcardRow).join('') + '<h3 style="margin-top:16px">Stamps</h3><table class="rt">' + STN.kindOrder.map(function (k) { return '<tr><td>' + STN.kinds[k].name + ', ' + D.plural(t.kinds[k].n, 'stamp') + '</td><td>' + t.kinds[k].pts + '</td></tr>'; }).join('') + '</table></section>' +
-        '<section style="grid-column:1/-1"><h3>Travel album</h3><p>' + (fresh.length ? D.plural(fresh.length, 'new stop') + ' this trip. ' : 'No new stops this trip. ') + 'You have now visited ' + STN.album.size() + ' of ' + STN.stopIds.length + '.</p></section><section class="photos" aria-label="Your week in pictures">' + photos + '</section></article></div><footer class="rfoot"><button class="btn main" id="rAgain">Travel again</button><button class="btn" id="rAlbum">Open the album</button><button class="btn" id="rHome">Title screen</button></footer></div>';
-      D.$('rAgain').onclick = on.again; D.$('rHome').onclick = on.home; D.$('rAlbum').onclick = STN.album.show;
+        '<section style="grid-column:1/-1"><h3>Travel album</h3><p>' + (fresh.length ? D.plural(fresh.length, 'new stop') + ' this trip. ' : 'No new stops this trip. ') + 'You have now visited ' + STN.album.size() + ' of ' + STN.stopIds.length + '.</p></section><section class="photos" aria-label="Your week in pictures">' + photos + '</section></article></div><footer class="rfoot"><button class="btn main" id="rAgain">Travel again</button><button class="btn" id="rTally">Go through the score</button><button class="btn" id="rAlbum">Open the album</button><button class="btn" id="rHome">Title screen</button></footer></div>';
+      D.$('rAgain').onclick = on.again; D.$('rHome').onclick = on.home; D.$('rAlbum').onclick = STN.album.show; D.$('rTally').onclick = function () { STN.tally.show(root, st, t, results); };
       var n = q('.sum b'), t0 = performance.now(); if (STN.calm) n.textContent = t.total; else (function f(now) { var u = Math.min(1, Math.max(0, (now - t0) / 1300)); n.textContent = Math.round(t.total * (1 - Math.pow(1 - u, 3))); if (u < 1 && n.isConnected) requestAnimationFrame(f); })(t0);
       [].forEach.call(root.querySelectorAll('.photos img,.photos .r'), function (e, i) { anim(e, [{ opacity: 0, transform: 'translateY(34px) rotate(5deg) scale(.86)' }, { opacity: 1, offset: 0.35 }, { opacity: 1, transform: 'none' }], { duration: 620, delay: 700 + i * 45, easing: EASE.soft, fill: 'backwards' }); });
-      D.$('rAgain').focus({ preventScroll: true }); if (record) setTimeout(function () { if (n.isConnected) STN.fx.confetti(innerWidth / 2, innerHeight * 0.35, ['#D94B2D', '#FFD27A', '#2B7D4B', '#2F7FB8', '#FBFCF8'], 90); }, 1000); STN.lastResult = t;
+      D.$('rAgain').focus({ preventScroll: true }); if (record && first) setTimeout(function () { if (n.isConnected) STN.fx.confetti(innerWidth / 2, innerHeight * 0.35, ['#D94B2D', '#FFD27A', '#2B7D4B', '#2F7FB8', '#FBFCF8'], 90); }, 1000); STN.lastResult = t;
     }
   }
   STN.journey = { play: play };
