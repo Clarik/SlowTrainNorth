@@ -306,7 +306,7 @@
     }
   };
 
-  var cache = {};
+  var cache = {}, vec = {}, queued = {}, line = [], working = false, tries = 0;
   STN.art = {
     motifs: Object.keys(M),
     svg: function (id) {
@@ -314,7 +314,23 @@
       rnd = seedOf(id); seedN = Math.floor(rnd() * 97);
       return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" preserveAspectRatio="xMidYMid slice" width="720" height="480">' + defs(p) + M[x.art](p) + '</svg>';
     },
-    url: function (id) { return cache[id] || (cache[id] = 'data:image/svg+xml,' + encodeURIComponent(STN.art.svg(id))); }
+    vector: function (id) { return vec[id] || (vec[id] = 'data:image/svg+xml,' + encodeURIComponent(STN.art.svg(id))); },
+    url: function (id) { return cache[id] || STN.art.vector(id); },
+    /* Draws a picture once into a bitmap and hands back its address. */
+    raster: function (src, w, h, done) {
+      var im = new Image(); im.onerror = function () { done(null); };
+      im.onload = function () { try { var c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, 0, 0, w, h); c.toBlob(function (b) { done(b ? URL.createObjectURL(b) : null); }, 'image/png'); } catch (e) { done(null); } }; im.src = src;
+    },
+    /* Prepares card bitmaps in the browser's spare time, so cards never wait for a redraw mid-flight. */
+    warm: function (ids) {
+      ids.forEach(function (id) { if (!cache[id] && !queued[id]) { queued[id] = 1; line.push(id); } }); if (working) return; working = true;
+      (function next() {
+        if (!line.length) { working = false; return; }
+        if (!window.requestIdleCallback) return setTimeout(work, 60);
+        requestIdleCallback(function (left) { if ((left.timeRemaining() < 7 && ++tries < 30) || STN.motion.moving()) setTimeout(next, 30); else { tries = 0; work(); } });
+        function work() { var id = line.shift(); STN.art.raster(STN.art.vector(id), 540, 360, function (url) { if (url) cache[id] = url; next(); }); }
+      })();
+    }
   };
 
   /* Small line icons, drawn on a 24 px grid. */
@@ -335,6 +351,8 @@
     mute: '<path d="M4 9.500v5h3.500l5 4v-13l-5 4ZM16 9.500l5 5M21 9.500l-5 5"/>',
     music: '<path d="M9 18V5l11-2v13"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/>',
     close: '<path d="M5 5l14 14M19 5L5 19"/>', check: '<path d="M4.500 12.500l5 5 10-11"/>',
+    lantern: '<path d="M9 3h6M9 21h6M12 1v2"/><path d="M9 5h6c4 3.500 4 10.500 0 14H9c-4-3.500-4-10.500 0-14Z" fill="currentColor"/>', back: '<path d="M8 5L3 10l5 5M3 10h11a6 6 0 0 1 0 12h-3"/>',
+    deal: '<path d="M4 12a8 8 0 0 1 14-5.300L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.300L4 15M4 20v-5h5"/>', album: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.500" cy="9.500" r="1.800"/><path d="M4 18l5.500-5 4 3.500 3-2.500L20 17"/>', day: '<rect x="3.500" y="5" width="17" height="15.500" rx="2"/><path d="M3.500 10h17M8 2.500v4M16 2.500v4"/>',
     swap: '<path d="M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7"/>', mail: '<rect x="3" y="5" width="18" height="14" rx="1.500"/><path d="M14 5v14M16.500 8.500h2v3h-2zM5.500 9.500h6M5.500 13h6"/>'
   };
   STN.icon = function (k, cls) { return '<svg class="ico ' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + I[k] + '</svg>'; };

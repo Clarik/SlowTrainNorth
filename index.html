@@ -19,9 +19,13 @@
     <p class="title-sub">One week, one rail pass, and all of Japan between the tip of Kyushu and the cape of Hokkaido.</p>
     <div id="seasons" class="tickets" role="radiogroup" aria-label="Season"></div>
     <div class="title-actions">
+      <button id="btnContinue" class="btn main" hidden>Continue your trip</button>
       <button id="btnStart" class="btn main">Start the trip</button>
-      <button id="btnContinue" class="btn" hidden>Continue your trip</button>
-      <button id="btnRules" class="btn quiet">How to play</button>
+    </div>
+    <div class="title-actions more">
+      <button id="btnDaily" class="btn quiet"></button>
+      <button id="btnAlbum" class="btn quiet"></button>
+      <button id="btnRules" class="btn quiet"></button>
     </div>
   </div>
 </main>
@@ -32,7 +36,7 @@
     <span id="seasonTag" class="season-tag"></span>
     <div class="bar-stats">
       <div class="stat coins" id="coinStat"><span class="coin-dot" aria-hidden="true"></span><b id="coins">0</b><span id="coinWord">coins</span></div>
-      <div class="stat"><b id="score">0</b><span id="scoreWord">points</span></div>
+      <button class="stat" id="scoreStat" aria-label="Score so far"><b id="score">0</b><span id="scoreWord">points</span></button>
     </div>
     <div class="bar-tools">
       <button id="btnHelp" class="tool" aria-label="How to play" title="How to play"></button>
@@ -53,7 +57,13 @@
     <div class="led"><span id="turn" class="led-turn"></span><span id="say" class="led-say" role="status" aria-live="polite"></span><span id="deckLeft" class="led-deck"></span></div>
     <div class="depart-row">
       <div id="board" class="board"></div>
-      <div id="actions" class="acts"></div>
+      <div id="actions" class="acts">
+        <button class="act go" id="goTrip" hidden></button>
+        <button class="act" id="actRest"></button>
+        <button class="act" id="actDeal"></button>
+        <button class="act" id="actBook"></button>
+        <button class="act" id="actBack"></button>
+      </div>
     </div>
   </section>
 </main>
@@ -62,7 +72,9 @@
 
 <div id="tip" class="tip" hidden></div>
 <div id="toast" class="toast" role="status" hidden></div>
+<div id="coach" class="coach" role="note" hidden></div>
 <div id="fly" aria-hidden="true"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
 <dialog id="dlg"></dialog>
 
 <script src="js/data.js"></script>
@@ -71,6 +83,9 @@
 <script src="js/engine.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/motion.js"></script>
+<script src="js/dialogs.js"></script>
 <script src="js/journey.js"></script>
 <script src="js/ui.js"></script>
 </body>
