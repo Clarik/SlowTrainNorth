@@ -10,10 +10,27 @@ Open `index.html` in a browser. There is nothing to install and it works offline
 
 1. Pick a season and choose 2 postcards to send.
 2. Take stops from the departure board and place them in the mornings, afternoons and evenings of 7 days. The first stop is free. For the others, leave 1 coin on each stop you skip.
-3. Watch your energy, the weather and the train rides between regions. Select a stop to see what it is worth in each slot.
-4. When all 21 slots are full, depart. The week plays back and is scored.
+3. Watch your energy, the weather and the train rides between regions. Select a stop to see how your score would change in each slot, and point at a slot to see why.
+4. Be in the right region on the 3 festival evenings, marked with a lantern, for 6 points each.
+5. When all 21 slots are full, depart. The week plays back through the train window and is scored.
 
-The full rules are under **How to play** in the game. You can click or drag stops. Keys `1` to `5` select a stop on the board and `Esc` clears the selection.
+The full rules are under **How to play** in the game.
+
+If you are stuck, you can take a break (3 per trip), pay 2 coins for a new board or to move a placed stop, or take back your last move for free.
+
+**Today's trip** deals the same cards all day, so you can try to beat your own score. The **album** collects every stop you have visited on finished trips.
+
+## Controls
+
+| Key | What it does |
+| --- | --- |
+| Mouse or touch | Select a stop, then a slot. With a mouse you can also drag |
+| `1` to `5` | Select a stop on the board |
+| Arrow keys, `Enter` | Move over the slots, place the stop |
+| `Z` | Take back the last move |
+| `Esc` | Clear the selection |
+
+During the journey, select the window to move on, or use Fast or Skip. If your system asks for reduced motion, the game leaves out the movement.
 
 ## Files
 
@@ -22,9 +39,12 @@ The full rules are under **How to play** in the game. You can click or drag stop
 | `js/data.js` | Regions, 84 stops, seasons, postcards |
 | `js/engine.js` | The rules and scoring, with no drawing |
 | `js/art.js` | Every picture, drawn in code |
-| `js/scene.js` | The moving landscape and train |
+| `js/scene.js` | The moving landscape of each region, the tunnels, and the weather and light over the pictures |
+| `js/motion.js` | Springs, card flights, card tilt and the passing train that changes the screen |
+| `js/fx.js` | Sparks, fireworks, confetti and floating numbers |
 | `js/audio.js` | Sound effects and music, made with Web Audio |
-| `js/ui.js`, `js/journey.js` | The planning table and the finale |
+| `js/ui.js`, `js/journey.js` | The title and planning table, and the finale |
+| `js/dialogs.js` | The album, today's trip, the rules page and saved records |
 | `tests/index.html` | Rule checks: open it in a browser to run them |
 
 ## Credits

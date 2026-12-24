@@ -28,9 +28,9 @@
       (function f(now) { var u = Math.min(1, Math.max(0, (now - t0) / 420)); if (total !== to) return; num.textContent = Math.round(from + n * u); if (u < 1) requestAnimationFrame(f); })(t0); num.classList.remove('bump'); void num.offsetWidth; num.classList.add('bump');
     }
     function chip(text, neg) { var c = el('div', 'gain-chip' + (neg ? ' neg' : ''), text); gains.appendChild(c); return anim(c, [{ transform: 'translateX(46px) scale(.8)', opacity: 0 }, { opacity: 1, offset: 0.3 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: EASE.soft }); }
-    function ride(i, far) { // the token follows the line to stop i
-      if (i === 0) return wait(500); var a = pts[i - 1], b = pts[i], len = Math.hypot(a[0] - b[0], a[1] - b[1]), ms = (skip || STN.calm) ? 0 : Math.max(far ? 1750 : 0, Math.min(1700, 750 + len * 14)) / speed, base = 'M' + pts.slice(0, i).map(function (p) { return p.join(' '); }).join('L');
-      rush = false; return new Promise(function (r) { var t0 = performance.now(); (function f(now) { var u = ms && !skip && !rush ? Math.min(1, Math.max(0, (now - t0) / ms)) : 1, e = u * u * (3 - 2 * u), p = [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e]; move(p); done.setAttribute('d', base + 'L' + p.join(' ')); if (u < 1) requestAnimationFrame(f); else r(); })(t0); });
+    function ride(i, far) { // the token follows the line to stop i; the promise ends a little early, so the station can roll in
+      if (i === 0) return wait(500); var a = pts[i - 1], b = pts[i], len = Math.hypot(a[0] - b[0], a[1] - b[1]), ms = (skip || STN.calm) ? 0 : Math.max(far ? 1900 : 0, Math.min(1500, 700 + len * 11)) / speed, base = 'M' + pts.slice(0, i).map(function (p) { return p.join(' '); }).join('L');
+      rush = false; return new Promise(function (r) { var t0 = performance.now(); (function f(now) { var u = ms && !skip && !rush ? Math.min(1, Math.max(0, (now - t0) / ms)) : 1, e = u * u * (3 - 2 * u), p = [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e]; move(p); done.setAttribute('d', base + 'L' + p.join(' ')); if (u < 1) requestAnimationFrame(f); if (u >= (far ? 0.72 : 0.6)) r(); })(t0); });
     }
 
     async function dayCard(d, end) {
@@ -41,7 +41,7 @@
         if (!rows) return; card.innerHTML = '<div class="w">' + STN.week[d.index] + ' ends</div><table>' + rows + '</table><div class="ln"></div>'; if (d.bonus + d.penalty) { add(d.bonus + d.penalty); A.play(d.over ? 'no' : 'coin'); }
       } else card.innerHTML = '<div class="big">' + ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][d.index] + '</div><div class="wx wx-' + d.weather + '">' + icon(d.weather) + W.name + '</div><div class="ln"></div>';
       await anim(card, [{ opacity: 0, transform: 'translate(-50%,-30%)' }, { opacity: 1, transform: 'translate(-50%,-50%)' }], { duration: 560, easing: EASE.soft, fill: 'forwards' });
-      await wait(end ? 1300 : 900); await anim(card, [{ opacity: 1, transform: 'translate(-50%,-50%)' }, { opacity: 0, transform: 'translate(-50%,-66%)' }], { duration: 300, easing: EASE.in, fill: 'forwards' });
+      await wait(end ? 1050 : 650); await anim(card, [{ opacity: 1, transform: 'translate(-50%,-50%)' }, { opacity: 0, transform: 'translate(-50%,-66%)' }], { duration: 300, easing: EASE.in, fill: 'forwards' });
     }
     async function visit(S, i) {
       STN.motion.hold(9000);
@@ -52,18 +52,18 @@
       gains.innerHTML = ''; plate.style.setProperty('--reg', R.color); plate.innerHTML = '<div class="w">' + STN.times[S.slot] + ' in ' + x.town + ', ' + R.name + '</div><h2>' + x.name + '</h2><p>' + x.line + '</p>';
       scene.want = 0; A.rail(false); live.play({ kind: S.kind, time: S.slot, weather: S.weather, outdoor: S.outdoor, season: st.season });
       anim(drift, [{ transform: 'translate3d(-5%,0,0)' }, { transform: 'translate3d(0,0,0)', offset: 0.28, easing: 'linear' }, { transform: 'translate3d(2.2%,0,0)' }], { duration: 5200, easing: EASE.out, fill: 'forwards' });
-      await anim(station, [{ transform: 'translate3d(102%,0,0)' }, { transform: 'none' }], { duration: 1050, easing: EASE.out, fill: 'forwards' }); A.play('arrive'); scene.leave(); scene.stop(); // nothing of the landscape can be seen now
+      await anim(station, [{ transform: 'translate3d(102%,0,0)' }, { transform: 'none' }], { duration: 940, easing: EASE.out, fill: 'forwards' }); A.play('arrive'); scene.leave(); scene.stop(); // nothing of the landscape can be seen now
       plate.hidden = false; anim(plate, [{ transform: 'translateY(56px)', opacity: 0 }, { opacity: 1, offset: 0.35 }, { transform: 'none', opacity: 1 }], { duration: 620, easing: EASE.soft });
-      await wait(260); stamp.style.setProperty('--k', K.color); stamp.innerHTML = '<span lang="ja">' + K.jp + '</span><small>' + x.town + '</small>';
+      await wait(140); stamp.style.setProperty('--k', K.color); stamp.innerHTML = '<span lang="ja">' + K.jp + '</span><small>' + x.town + '</small>';
       await anim(stamp, [{ opacity: 0, transform: 'scale(2.7) rotate(-24deg)' }, { opacity: 1, transform: 'scale(1) rotate(-9deg)' }], { duration: 230, easing: 'cubic-bezier(.6,0,1,.7)', fill: 'forwards' });
       A.play('stamp'); var sr = stamp.getBoundingClientRect(); if (!skip) STN.fx.burst(sr.left + sr.width / 2, sr.top + sr.height / 2, [K.color, '#FFF4CC', K.color], 30, sr.width * 2.2); anim(stamp, [{ transform: 'scale(.93) rotate(-9deg)' }, { transform: 'scale(1) rotate(-9deg)' }], { duration: 520, easing: EASE.spring }); anim(q('.win'), [{ transform: 'none' }, { transform: 'translate(3px,5px)' }, { transform: 'translate(-3px,-2px)' }, { transform: 'none' }], { duration: 220, easing: 'ease-out' }); finishStop(S, i, x);
       chip(D.plural(S.base, 'point')); await wait(150); if (S.timePts) { chip('Best time ' + D.signed(S.timePts)); await wait(150); } if (S.weatherPts) { chip(STN.weather[S.weather].name + ' ' + D.signed(S.weatherPts), S.weatherPts < 0); await wait(150); }
       if (S.fest) { chip(STN.seasons[st.season].festival + ' ' + D.signed(S.fest)); A.play('drum'); if (!skip) STN.fx.fireworks(q('.win').getBoundingClientRect(), 9); await wait(1100); }
-      await wait(1050); var goal = num.getBoundingClientRect();
+      await wait(900); var goal = num.getBoundingClientRect();
       [].forEach.call(gains.children, function (c, n) { var cr = c.getBoundingClientRect(); anim(c, [{ transform: 'none', opacity: 1 }, { transform: 'translate(' + (goal.left + goal.width / 2 - cr.left - cr.width / 2) + 'px,' + (goal.top + goal.height / 2 - cr.top - cr.height / 2) + 'px) scale(.3)', opacity: 0 }], { duration: 460, delay: n * 55, easing: 'cubic-bezier(.5,0,.75,.4)', fill: 'forwards' }); });
       anim(stamp, [{ opacity: 1, transform: 'rotate(-9deg)' }, { opacity: 0, transform: 'rotate(-9deg) scale(.86)' }], { duration: 300, easing: 'ease-in', fill: 'forwards' });
       anim(plate, [{ transform: 'none', opacity: 1 }, { transform: 'translateX(-60px)', opacity: 0 }], { duration: 340, easing: 'ease-in', fill: 'forwards' }).then(function () { plate.hidden = true; plate.getAnimations().forEach(function (a) { a.cancel(); }); });
-      scene.want = 560; scene.start(); await anim(station, [{ transform: 'none' }, { transform: 'translate3d(-102%,0,0)' }], { duration: 760, easing: 'cubic-bezier(.6,.02,.85,.5)', fill: 'forwards' }); live.stop(); gains.innerHTML = '';
+      scene.want = 560; scene.start(); await anim(station, [{ transform: 'none' }, { transform: 'translate3d(-102%,0,0)' }], { duration: 660, easing: 'cubic-bezier(.6,.02,.85,.5)', fill: 'forwards' }); live.stop(); gains.innerHTML = '';
     }
     function picture(im) { // painted once at the window's size, so sliding it costs nothing
       var z = Math.min(2, window.devicePixelRatio || 1), W = view.clientWidth * z, H = view.clientHeight * z, iw = im.naturalWidth || 600, ih = im.naturalHeight || 400, k = Math.max(W / iw, H / ih); if (!W || !H) return;
@@ -83,7 +83,7 @@
       await wait(500);
       for (var d = 0; d < 7; d++) {
         var day = t.days[d]; scene.want = 420; dawn(d, day);
-        if (!skip) await dayCard(day, false);
+        if (!skip) { dayCard(day, false); await wait(850); } // the sign fades while the train is already on its way
         for (var s = 0; s < 3; s++) {
           scene.wantHour = s; var S = t.stops.filter(function (q) { return q.day === d && q.slot === s; })[0];
           if (S) await visit(S, at++); else { frames[d * 3 + s].innerHTML = '<span style="display:grid;place-items:center;height:100%;color:#B9D3CB">' + icon('cup') + '</span>'; scene.want = 60; await wait(700); }

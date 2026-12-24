@@ -226,7 +226,7 @@
   /* The map. after: a score to show as a dashed route. live: the journey screen, with smaller pins. */
   function drawMap(svg, t, live, after) {
     if (!svg.firstChild) {
-      var lab = [[50, 289, ''], [92, 263, ''], [106, 202, 'end'], [112, 180, 'end'], [206, 223, ''], [208, 150, ''], [150, 40, 'end']];
+      var lab = [[50, 289, ''], [92, 263, ''], [106, 202, 'end'], [112, 180, 'end'], [STN.map.w - 2, 223, 'end'], [STN.map.w - 2, 150, 'end'], [150, 40, 'end']];
       svg.setAttribute('viewBox', '0 0 ' + STN.map.w + ' ' + STN.map.h);
       svg.innerHTML = '<path class="land" d="' + STN.map.path + '"/><path class="route" pathLength="1"/><path class="route dash"/><g class="pins"></g><circle class="spot" r="5" visibility="hidden"/>' + STN.regions.map(function (r, i) { return '<text class="rlab" data-r="' + i + '" x="' + lab[i][0] + '" y="' + lab[i][1] + '" text-anchor="' + (lab[i][2] || 'start') + '"></text>'; }).join('');
     }

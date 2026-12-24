@@ -31,7 +31,7 @@
   Scene.prototype.step = function (dt) {
     if (STN.calm) dt = 0;
     this.mix = Math.max(0, this.mix - dt / 0.9);
-    if (this.tun) { this.tun.x -= Math.max(this.speed, 380) * dt * 3.4 * this.c.clientHeight / 600; }
+    if (this.tun) { this.tun.x -= Math.max(this.speed, 380) * dt * 4.4 * this.c.clientHeight / 600; }
     this.speed += (this.want - this.speed) * (1 - Math.exp(-dt * 2.2)); this.hour += (this.wantHour - this.hour) * (1 - Math.exp(-dt * 1.7));
     this.t += dt; this.x += this.speed * dt;
   };
@@ -43,7 +43,7 @@
   /* Runs the line through a tunnel. fn is called in the dark, so a new region is waiting at the far end. */
   Scene.prototype.tunnel = function (fn) {
     this.leave(); if (STN.calm || !this.raf) return fn();
-    var W = this.c.clientWidth; this.tun = { x: W + 40, len: W * 1.5, fn: fn };
+    var W = this.c.clientWidth; this.tun = { x: W + 40, len: W * 1.25, fn: fn };
   };
   Scene.prototype.leave = function () { var t = this.tun; this.tun = null; if (t && t.fn) t.fn(); };
   Scene.prototype.draw = function () {
