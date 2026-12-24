@@ -8,7 +8,7 @@
   function eq(a, b, what) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error((what || 'value') + ': got ' + JSON.stringify(a) + ', expected ' + JSON.stringify(b)); }
   function blank(season) {
     var st = E.newGame(season || 'spring', 7); E.choosePostcards(st, st.offer.slice(0, 2));
-    st.postcards = []; st.coins = 0; st.days.forEach(function (d) { d.weather = 'cloud'; }); return st;
+    st.postcards = []; st.festivals = []; st.coins = 0; st.days.forEach(function (d) { d.weather = 'cloud'; }); return st;
   }
   function put(st, d, s, id) { st.days[d].slots[s] = id === 'rest' ? { rest: true } : { id: id }; }
 
@@ -19,11 +19,11 @@
     while (st.phase !== 'ready' && guard++ < 60) {
       if (st.phase === 'skies') { var dd = st.days.findIndex(function (d) { return d.weather !== 'sun'; }); E.clearSkies(st, Math.max(0, dd)); continue; }
       if (st.phase === 'fortune') { E.fortune(st, st.offer[0]); continue; }
-      var best = null;
+      var best = null, now = E.score(st);
       st.board.forEach(function (b, i) {
         if (!E.canTake(st, i)) return;
         for (var d = 0; d < 7; d++) for (var s = 0; s < 3; s++) if (E.isEmpty(st, d, s)) {
-          var x = STN.stops[b.id], v = E.preview(st, b.id, d, s) - E.cost(st, i) * 0.7 + b.coins * 0.7 - Math.abs(x.region - d) * noise;
+          var x = STN.stops[b.id], v = E.preview(st, { type: 'take', i: i, d: d, s: s }, now).delta - E.cost(st, i) * 0.4 + b.coins * 0.4 - Math.abs(x.region - d) * noise;
           if (!best || v > best.v) best = { v: v, i: i, d: d, s: s };
         }
       });
@@ -89,6 +89,38 @@
   test('rebooking swaps two stops for 2 coins', function () {
     var st = blank(); put(st, 0, 0, 'aso'); put(st, 2, 2, 'uji'); eq(E.rebook(st, [0, 0], [2, 2]), false); st.coins = 2;
     eq(E.rebook(st, [0, 0], [2, 2]), true); eq(st.days[0].slots[0].id, 'uji'); eq(st.days[2].slots[2].id, 'aso'); eq(st.coins, 0);
+  });
+  test('each trip has 3 festivals on 3 days in 3 regions, with a detour', function () {
+    for (var i = 0; i < 200; i++) {
+      var f = E.newGame('summer', i * 977).festivals; eq(f.length, 3);
+      eq(Object.keys(f.reduce(function (o, x) { o[x.day] = 1; return o; }, {})).length, 3, 'days'); eq(Object.keys(f.reduce(function (o, x) { o[x.region] = 1; return o; }, {})).length, 3, 'regions');
+      eq(f.some(function (x) { return Math.abs(x.day - x.region) >= 2; }), true, 'detour');
+    }
+  });
+  test('a festival pays 6 for an evening there, on its own day only', function () {
+    var st = blank(); st.festivals = [{ day: 2, region: 5 }]; put(st, 1, 2, 'gono'); put(st, 2, 0, 'gono'); eq(E.score(st).parts.festivals, 0);
+    put(st, 2, 2, 'nyuto'); var t = E.score(st); eq(t.parts.festivals, 6); eq(t.stops.map(function (s) { return s.fest; }), [0, 0, 6]); eq(t.days[2].fest, { region: 5, done: true });
+  });
+  test('a new board costs 2 coins, keeps every stop and leaves the turn alone', function () {
+    var st = blank(); eq(E.redeal(st), false); st.coins = 2; var old = st.board.map(function (b) { return b.id; }), n = st.deck.length;
+    eq(E.redeal(st), true); eq([st.coins, st.turn, st.board.length, st.deck.length], [0, 0, 5, n]); eq(st.deck.slice(-5), old); eq(st.board.some(function (b) { return old.indexOf(b.id) >= 0; }), false);
+  });
+  test('a preview is exactly what the move does', function () {
+    ['spring', 'winter'].forEach(function (season, n) {
+      var st = E.newGame(season, 31 + n), guard = 0; E.choosePostcards(st, st.offer.slice(0, 2));
+      while (st.phase !== 'ready' && guard++ < 60) {
+        if (st.phase === 'skies') { E.clearSkies(st, 1); continue; } if (st.phase === 'fortune') { E.fortune(st, st.offer[0]); continue; }
+        var d = (guard * 3) % 7, s = guard % 3; while (!E.isEmpty(st, d, s)) { s = (s + 1) % 3; if (s === guard % 3) d = (d + 1) % 7; }
+        var rest = guard === 5 || guard === 9, i = 0; while (i < 4 && E.canTake(st, i + 1) && (guard + i) % 3) i++;
+        var move = rest ? { type: 'rest', d: d, s: s } : { type: 'take', i: i, d: d, s: s }, copy = JSON.stringify(st), p = E.preview(st, move), was = E.score(st).total;
+        eq(JSON.stringify(st), copy, 'state untouched'); if (rest) E.konbini(st, d, s); else E.take(st, i, d, s); eq(E.score(st).total - was, p.delta, 'delta at ' + guard);
+        var sum = 0; for (var k in p.parts) sum += p.parts[k]; eq(sum, p.delta, 'parts');
+      }
+      st.coins = 6; var q = E.preview(st, { type: 'move', from: [0, 0], to: [6, 2] }), w = E.score(st).total; E.rebook(st, [0, 0], [6, 2]); eq(E.score(st).total - w, q.delta, 'move');
+    });
+  });
+  test('a trip saved by the first version still opens', function () {
+    var st = E.newGame('spring', 5); st.v = 1; delete st.festivals; eq(E.upgrade(st).v, 2); eq(E.score(st).parts.festivals, 0); eq(E.upgrade(null), null); eq(E.upgrade({ v: 9 }), null);
   });
   test('the parts always add up to the total', function () {
     for (var i = 0; i < 6; i++) { var t = E.score(bot('winter', 50 + i, 1)), n = 0; for (var k in t.parts) n += t.parts[k]; eq(n, t.total); }

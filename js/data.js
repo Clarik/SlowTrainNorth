@@ -14,6 +14,12 @@
     { name: 'Hokkaido', jp: '北海道', color: '#4FA7B5', no: 'HK' }
   ];
 
+  // Darker versions that carry white text.
+  ['#C23F22', '#9C5E06', '#A83A6D', '#6750A0', '#266F9F', '#23765A', '#22788A'].forEach(function (c, i) { STN.regions[i].deep = c; });
+
+  STN.parts = { stops: 'Stops', time: 'Best times', weather: 'Weather', days: 'Good days', festivals: 'Festivals', energy: 'Too tired',
+    stamps: 'Stamp book', regions: 'Regions visited', ends: 'South and north ends', postcards: 'Postcards', coins: 'Coins left' };
+
   STN.kinds = {
     F: { name: 'Food', jp: '食', color: '#D8452E', perk: 'Well fed', perkText: 'Gain 4 coins.' },
     N: { name: 'Nature', jp: '山', color: '#3E8E4E', perk: 'Clear skies', perkText: 'Choose one day. Its weather turns sunny.' },
@@ -37,22 +43,22 @@
 
   STN.seasons = {
     spring: {
-      name: 'Spring', jp: '春', coins: 5, level: 'Gentle',
+      name: 'Spring', jp: '春', festival: 'Blossom festival', coins: 5, level: 'Gentle',
       odds: { sun: 0.5, cloud: 0.32, rain: 0.18, snow: 0 },
       text: 'Mostly fair weather and a fuller purse. Start here.'
     },
     summer: {
-      name: 'Summer', jp: '夏', coins: 4, level: 'Hot',
+      name: 'Summer', jp: '夏', festival: 'Fireworks night', coins: 4, level: 'Hot',
       odds: { sun: 0.55, cloud: 0.15, rain: 0.3, snow: 0 },
       text: 'Outdoor stops in the afternoon cost 1 more energy.'
     },
     autumn: {
-      name: 'Autumn', jp: '秋', coins: 4, level: 'Changeable',
+      name: 'Autumn', jp: '秋', festival: 'Harvest festival', coins: 4, level: 'Changeable',
       odds: { sun: 0.38, cloud: 0.34, rain: 0.28, snow: 0 },
       text: 'Nature stops at their best time score 1 more.'
     },
     winter: {
-      name: 'Winter', jp: '冬', coins: 4, level: 'Hard',
+      name: 'Winter', jp: '冬', festival: 'Snow lantern night', coins: 4, level: 'Hard',
       odds: { sun: 0.25, cloud: 0.25, rain: 0, snow: 0.5 },
       text: 'Snowy days have 1 less energy, but baths are at their finest.'
     }
@@ -187,6 +193,7 @@
     photo: { to: 'The camera club', pts: 8, text: '18 stops at their best time', check: function (t) { return [count(t.stops, function (s) { return s.onTime; }), 18]; } },
     collect: { to: 'Your little sister', pts: 8, text: '4 stops each of 4 kinds', check: function (t) { return [count(STN.kindOrder, function (k) { return count(t.stops, function (s) { return s.kind === k; }) >= 4; }), 4]; } },
     feast: { to: 'The lunch club', pts: 7, text: '3 Food stops in one day', check: function (t) { return [Math.max.apply(null, t.days.map(function (d) { return count(t.stops, function (s) { return s.day === d.index && s.kind === 'F'; }); })), 3]; } },
+    party: { to: 'The friend who loves a crowd', pts: 8, text: 'Be there for all 3 festivals', check: function (t) { return [count(t.days, function (d) { return d.fest && d.fest.done; }), 3]; } },
     proud: { to: 'Someone who said you would tire', pts: 6, text: 'Take no konbini break', check: function (t) { return [t.breaksUsed === 0 ? count(t.days, function (d) { return d.filled === 3; }) : 0, 7]; } }
   };
 })();
